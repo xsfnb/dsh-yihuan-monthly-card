@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Monthly reward ticket with a crescent moon">
+  <defs>
+    <linearGradient id="yihuanTicketBody" x1="8" y1="8" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4A94E8"/>
+      <stop offset="1" stop-color="#2860B5"/>
+    </linearGradient>
+    <mask id="yihuanTicketNotches" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36">
+      <rect width="36" height="36" fill="#ffffff"/>
+      <circle cx="5.6" cy="18" r="2.35" fill="#000000"/>
+      <circle cx="30.4" cy="18" r="2.35" fill="#000000"/>
+    </mask>
+    <mask id="yihuanTicketCrescent" maskUnits="userSpaceOnUse" x="8" y="10" width="16" height="16">
+      <circle cx="15.2" cy="18" r="5.1" fill="#ffffff"/>
+      <circle cx="17.4" cy="16.5" r="4.45" fill="#000000"/>
+    </mask>
+  </defs>
+  <g mask="url(#yihuanTicketNotches)">
+    <rect x="5.6" y="7.6" width="24.8" height="20.8" rx="4.4" fill="url(#yihuanTicketBody)"/>
+    <path d="M23.6 10.6V25.4" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1" stroke-linecap="round" stroke-dasharray="1.2 2.4"/>
+  </g>
+  <g mask="url(#yihuanTicketCrescent)">
+    <circle cx="15.2" cy="18" r="5.1" fill="#FFE0A3"/>
+  </g>
+  <path d="M24.8 15.1L25.55 16.85L27.3 17.6L25.55 18.35L24.8 20.1L24.05 18.35L22.3 17.6L24.05 16.85Z" fill="#FFE0A3"/>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="From launching the game to a verified monthly reward ticket">
+  <defs>
+    <linearGradient id="yhPrevBg" x1="24" y1="12" x2="612" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#172B4A"/>
+      <stop offset="1" stop-color="#0C172A"/>
+    </linearGradient>
+    <linearGradient id="yhPrevWindow" x1="58" y1="98" x2="176" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#23436D"/>
+      <stop offset="1" stop-color="#162C4C"/>
+    </linearGradient>
+    <linearGradient id="yhPrevTicket" x1="248" y1="98" x2="440" y2="204" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4794EC"/>
+      <stop offset="1" stop-color="#2354A8"/>
+    </linearGradient>
+    <linearGradient id="yhPrevSeal" x1="540" y1="112" x2="582" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#48C7B0"/>
+      <stop offset="1" stop-color="#22877D"/>
+    </linearGradient>
+    <mask id="yhPrevTicketNotches" maskUnits="userSpaceOnUse" x="230" y="80" width="236" height="140">
+      <rect x="230" y="80" width="236" height="140" fill="#ffffff"/>
+      <circle cx="238" cy="150" r="11" fill="#000000"/>
+      <circle cx="458" cy="150" r="11" fill="#000000"/>
+    </mask>
+    <mask id="yhPrevMoon" maskUnits="userSpaceOnUse" x="250" y="90" width="110" height="110">
+      <circle cx="304" cy="147" r="37" fill="#ffffff"/>
+      <circle cx="320" cy="134" r="31" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <rect x="8" y="8" width="624" height="284" rx="26" fill="url(#yhPrevBg)"/>
+  <rect x="8.75" y="8.75" width="622.5" height="282.5" rx="25.25" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5"/>
+
+  <!-- Step 1: a launcher window with a start control. -->
+  <g>
+    <rect x="44" y="94" width="140" height="112" rx="16" fill="url(#yhPrevWindow)" stroke="#7DAEF0" stroke-opacity="0.36" stroke-width="1.5"/>
+    <circle cx="63" cy="112" r="3" fill="#FFD183"/>
+    <circle cx="74" cy="112" r="3" fill="#6BC9C2" opacity="0.88"/>
+    <circle cx="85" cy="112" r="3" fill="#7DAEF0" opacity="0.7"/>
+    <rect x="58" y="127" width="112" height="64" rx="12" fill="#2A4A76" opacity="0.82"/>
+    <circle cx="96" cy="158" r="20" fill="#3D86DA"/>
+    <path d="M91.2 149.2L108 158L91.2 166.8Z" fill="#F7FBFF"/>
+    <rect x="126" y="151" width="34" height="14" rx="7" fill="#E4F0FF" opacity="0.92"/>
+    <path d="M145 160.5L151 154.5L163 155.8L158.4 167.4L153 163.3L146 161.4L147.2 168.5L142.6 170.6L140.2 162.7Z" fill="#FFFFFF" stroke="#172B4A" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Connector: launch leads to the reward. -->
+  <g fill="none" stroke="#7BA4D9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <path d="M195 150H219"/>
+    <path d="M212 142L221 150L212 158"/>
+  </g>
+
+  <!-- Step 2: the original crescent-moon reward ticket. -->
+  <g>
+    <rect x="238" y="95" width="220" height="110" rx="18" fill="#071326" opacity="0.35"/>
+    <g mask="url(#yhPrevTicketNotches)">
+      <rect x="238" y="95" width="220" height="110" rx="18" fill="url(#yhPrevTicket)" stroke="#B9D8FF" stroke-opacity="0.38" stroke-width="1.4"/>
+    </g>
+    <path d="M394 113V187" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2.5 8"/>
+    <g mask="url(#yhPrevMoon)">
+      <circle cx="304" cy="147" r="37" fill="#FFE2A6"/>
+    </g>
+    <path d="M421.5 113L424.8 122.6L434.5 126L424.8 129.4L421.5 139L418.2 129.4L408.5 126L418.2 122.6Z" fill="#FFE2A6"/>
+    <path d="M431 155L432.8 159.2L437 161L432.8 162.8L431 167L429.2 162.8L425 161L429.2 159.2Z" fill="#FFE2A6" opacity="0.88"/>
+    <circle cx="411" cy="174" r="2" fill="#FFE2A6" opacity="0.72"/>
+    <circle cx="409" cy="137" r="1.6" fill="#FFE2A6" opacity="0.62"/>
+  </g>
+
+  <!-- Connector: the reward is verified. -->
+  <g fill="none" stroke="#7BA4D9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
+    <path d="M477 150H499"/>
+    <path d="M492 142L501 150L492 158"/>
+  </g>
+
+  <!-- Step 3: a verified checkmark seal. -->
+  <g>
+    <circle cx="560" cy="147" r="45" fill="#5AD9C1" opacity="0.11"/>
+    <circle cx="560" cy="147" r="37" fill="url(#yhPrevSeal)" stroke="#9DEBDD" stroke-opacity="0.45" stroke-width="1.5"/>
+    <path d="M543 148L555 160L578 135" fill="none" stroke="#F7FFFC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

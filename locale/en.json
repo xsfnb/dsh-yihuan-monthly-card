@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Yihuan monthly-card login reward",
+    "description": "Registers the global yihuan-monthly-card skill: an evidence-first runbook for the 《异环》 monthly-card login reward on this Windows PC, from opening the launcher and entering the game through verifying the reward popup, exiting, and cleaning up; it also covers troubleshooting when High-integrity windows reject input. It ships reusable Win32 input, screenshot, and UAC-elevated queue helpers. Scripts run only when an agent is asked to operate or troubleshoot; no account, token, or game configuration is stored, UAC is never bypassed, and the runbook does not claim twice when the user says today is already claimed or context already shows success.",
+    "detail": "docs/DETAIL.md"
+  }
+}

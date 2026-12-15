@@ -1,0 +1,6 @@
+# Host-only bundle: one global runtime skill plus its read-only script assets.
+# Installed and selected by DSH Plugin Manager; no preset or profile file is edited by hand.
+- insert:
+    - id: yihuan-monthly-card
+      name: dsh-yihuan-monthly-card
+      config: {}

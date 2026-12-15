@@ -1,0 +1,47 @@
+{
+  "name": "dsh-yihuan-monthly-card",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Global DSH skill for the Yihuan monthly-card login reward, with a reusable UAC-elevated Win32 input helper and original display artwork.",
+  "license": "MIT",
+  "author": "xsfnb",
+  "homepage": "https://github.com/xsfnb/dsh-yihuan-monthly-card#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xsfnb/dsh-yihuan-monthly-card.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xsfnb/dsh-yihuan-monthly-card/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "skill",
+    "yihuan",
+    "monthly-card"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/*.ps1",
+    "assets/SKILL.md",
+    "docs",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
