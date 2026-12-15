@@ -2,7 +2,7 @@
   "name": "dsh-yihuan-monthly-card",
   "version": "1.0.0",
   "type": "module",
-  "description": "Global DSH skill for the Yihuan monthly-card login reward, with a reusable UAC-elevated Win32 input helper and original display artwork.",
+  "description": "为 DeepSeek Harness 提供《异环》月卡（异晶开采凭证）每日登录奖励的全局技能，附带可复用的 UAC 提权 Win32 输入脚本和原创显示资源。",
   "license": "MIT",
   "author": "xsfnb",
   "homepage": "https://github.com/xsfnb/dsh-yihuan-monthly-card#readme",
