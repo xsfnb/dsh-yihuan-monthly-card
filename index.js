@@ -2,14 +2,16 @@
  * Host half of the Yihuan monthly-card bundle.
  *
  * It registers one global runtime skill with DSH's skill registry. The body is
- * read from this package's assets directory, which is also the skill's
- * resource base for the reusable PowerShell helpers. No game process, account
- * data, network endpoint, or file outside this package is touched here.
+ * read from this package's assets directory on each registration, so a profile
+ * recomposition sees edits to the manual without restarting DSH. That
+ * directory is also the skill's resource base for the PowerShell helpers. No
+ * game process, account data, network endpoint, or file outside this package
+ * is touched here.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const skillBody = readFileSync(new URL('./assets/SKILL.md', import.meta.url), 'utf8')
+const skillBodyUrl = new URL('./assets/SKILL.md', import.meta.url)
 const assetsDir = fileURLToPath(new URL('./assets', import.meta.url))
 
 export const name = 'yihuan-monthly-card'
@@ -22,7 +24,6 @@ const skill = Object.freeze({
   source: 'custom',
   provider: 'yihuan-monthly-card',
   resourceBase: { kind: 'directory', path: assetsDir },
-  content: skillBody,
   metadata: Object.freeze({ version: '1.0.0', platform: 'win32' }),
 })
 
@@ -31,5 +32,8 @@ const skill = Object.freeze({
  * the returned disposer removes it and invalidates skill catalogs on unload.
  */
 export function apply(ctx) {
-  return ctx.skills.register(skill)
+  return ctx.skills.register({
+    ...skill,
+    content: readFileSync(skillBodyUrl, 'utf8'),
+  })
 }
