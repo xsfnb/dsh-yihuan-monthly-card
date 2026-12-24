@@ -1,8 +1,8 @@
 {
   "name": "dsh-yihuan-monthly-card",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "为 DeepSeek Harness 提供《异环》月卡（异晶开采凭证）每日登录奖励的全局技能，附带可复用的 UAC 提权 Win32 输入脚本和原创显示资源。",
+  "description": "为 DeepSeek Harness 提供《异环》月卡与日活助手的全局技能：领取异晶开采凭证、在探索指南做到100活跃度并完成相关每日任务，附带可复用的 UAC 提权 Win32 输入脚本、完整实操路线和原创显示资源。",
   "license": "MIT",
   "author": "xsfnb",
   "homepage": "https://github.com/xsfnb/dsh-yihuan-monthly-card#readme",
@@ -18,7 +18,9 @@
     "dsh-plugin",
     "skill",
     "yihuan",
-    "monthly-card"
+    "monthly-card",
+    "daily-activity",
+    "daily-tasks"
   ],
   "exports": {
     ".": "./index.js",

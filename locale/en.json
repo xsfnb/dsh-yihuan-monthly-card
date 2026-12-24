@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Yihuan monthly-card login reward",
-    "description": "Registers the global yihuan-monthly-card skill: an evidence-first runbook for the 《异环》 monthly-card login reward on this Windows PC, from opening the launcher and entering the game through verifying the reward popup, exiting, and cleaning up; it also covers troubleshooting when High-integrity windows reject input. It ships reusable Win32 input, screenshot, and UAC-elevated queue helpers. Scripts run only when an agent is asked to operate or troubleshoot; no account, token, or game configuration is stored, UAC is never bypassed, and the runbook does not claim twice when the user says today is already claimed or context already shows success.",
+    "title": "Yihuan monthly card & daily activity assistant",
+    "description": "Registers the global yihuan-monthly-card skill for the Windows PC: claim today's 《异环》 monthly reward (异晶开采凭证), then reach 100 activity in the Exploration Guide without combat and collect the daily and seasonal mission rewards. The evidence-based runbook includes direct navigation, coffee-shop income collection, buying the beetle-shaped coin for 300 fangsi in the hunter shop, sending Nixia a +400 affection gift, and enhancing one arc disc once with a single lowest-tier material. It also covers requested game and launcher exit, cleanup of the elevated worker, and practical troubleshooting for focus, screenshots, wheel input, and stale task lists. It ships reusable Win32 input and wheel helpers plus a UAC-elevated file-queue worker. Run only when the user asks; respect limits such as 100 points only, no combat, or no extra spending; never double-claim a monthly reward already claimed today; store no account, token, or game configuration; never bypass UAC; stop input and clean up immediately when interrupted.",
     "detail": "docs/DETAIL.md"
   }
 }

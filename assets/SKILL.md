@@ -1,217 +1,157 @@
-# 《异环》月卡登录奖励（异晶开采凭证）
+# 《异环》月卡与日活助手（异晶开采凭证 / 探索指南）
 
-本技能记录这台 Windows 电脑上已经成功过的每日登录领奖路径，并附带上机可复用的提权输入脚本。目标是从启动器进入游戏，直到画面出现可核验的「获得物品」凭证；若用户要求完整收尾，再退出游戏、关闭启动器并清理临时提权进程。
+本技能记录这台 Windows 电脑上已实际走通的《异环》日常：领取月卡「异晶开采凭证」今日奖励、把「探索指南」活跃度做到 100 并领取日活/环期任务奖励，以及按用户要求退出游戏、关闭启动器。用户口中的「环石任务」「日活任务」通常指探索指南的活跃度目标；先按用户指定的范围做，不擅自加做战斗、资源消耗或付费项目。
 
-## 先判断是否应该操作
+随技能提供的 `w32.ps1`、`elev_worker.ps1`、`elev_session.ps1` 只是本机窗口检查、截图、鼠标键盘输入和正常 UAC 提权队列；不读写游戏文件，不保存账号、令牌、UID 或 `Config.ini`。
 
-- 只在用户明确要求领取、复现或排查这套流程时操作桌面。技能被加载本身不代表授权重复领奖。
-- **当天已经领取过时不要再次操作领奖。** 用户说“今天已经领取过了”，或上下文已出现成功凭证时，不重新进游戏尝试第二次；如实说明该日只能按实际状态汇报，不把历史成功说成刚发生。只写插件、查资料或做验收时无需启动游戏。
-- 不读取、不记录、不转发游戏账号、令牌、`Config.ini` 中的账号信息。只保留流程、通用窗口定位与输入代码。
-- 不绕过 UAC。提权进程只做本机的窗口检查、截图和用户要求的输入，不读写游戏文件。
+## 1. 先判断是否应该操作
 
-## 随技能提供的资源
+- 只在用户明确要求领奖、做日活、排查或关闭游戏时操作桌面；技能被加载本身不授权重复领奖。
+- **月卡：当天已经领取过就不要再次领奖。** 用户说已领过，或上下文已有当天成功凭证时，不重复进游戏；只做日活时也不要点第二次月卡卡面。
+- **日活：** 先看当前活跃度与已完成任务。已到上限就只核验/补领未领奖励；用户说“只做环石任务/做到100即可/不用战斗”时，达到目标并领取相关奖励后停止，不追全清。
+- 用户明确指定用什么换进度时按指定路线：本次用户要求一咖舍收益、猎人商店买甲币、只消耗一个最低级材料强化弧盘、给妮夏送400好感礼物，不额外消费或升多级。
+- 用户中途说“打断/停/可以结束了”时立刻停止输入。保留当前画面，清理提权 worker，如实汇报已领取、未完成和未领的项目；不要偷偷继续。
+- 不读取、记录或转发账号、令牌、UID、`Config.ini` 中信息。汇报用“已到账/余额变化/道具数量”等游戏内凭证，不写账号标识。
+- 不绕过 UAC。开始向 High 窗口输入前先说明：“Windows 会弹一次 UAC，请点『是』；点『否』就停止。”被拒绝后清理空队列并停止，不重复弹。
 
-以下文件在本技能的 `assets` 资源目录（`resourceBase`）中：
+## 2. 提权输入通道：先保证 worker 能活到收尾
 
-| 文件 | 用途 |
-| --- | --- |
-| `w32.ps1` | 可点源复用的 Win32 辅助函数：枚举窗口、检查前台、Alt 键解除前台锁、物理像素点击、虚拟键、精确截图。 |
-| `elev_worker.ps1` | 临时 High 完整性输入 worker。隐藏窗口，只轮询自己的随机临时目录 `-BaseDir`。 |
-| `elev_session.ps1` | Medium 侧客户端：`start` / `send` / `status` / `stop` / `cleanup`，原子提交任务并取回输出。 |
+### 2.1 启动
 
-这台机器的 DSH `pwsh` 工具实际是 Windows PowerShell 5.1，且脚本执行策略会拦截直接点源或直接运行 `.ps1`。用子进程显式绕过单次调用的策略，不修改系统或用户的持久执行策略：
+向 High 完整性启动器/游戏输入需要临时 High PowerShell worker。DSH 的 `pwsh` 实际是 Windows PowerShell 5.1，脚本执行策略可能拦截直接运行/点源；用子进程一次性 `-ExecutionPolicy Bypass`，不要改持久策略。
 
-```powershell
-$ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-# w32.ps1 只能在加了 -ExecutionPolicy Bypass 的进程中点源。
-# elev_session.ps1 用下面的 -File 方式调用，worker 已自带 Bypass 参数。
-```
+在 Medium 的 `%TEMP%` 下选唯一且只含字母数字连字符的 `yihuan-elev-...` 目录，写定字面路径。DSH 可能把 Medium 的 `$env:TEMP` 映射到隔离目录；**以 Medium 实际解析出的 `$q` 为准，后续所有调用都传同一字面路径**。
 
-## 已核实的路径与进程
-
-| 项目 | 值 |
-| --- | --- |
-| 桌面快捷方式 | `%USERPROFILE%\Desktop\异环.lnk`（可用 `Join-Path $HOME 'Desktop\异环.lnk'` 定位） |
-| 启动目标 / 工作目录 | `D:\Neverness To Everness\NTELauncher.exe` / `D:\Neverness To Everness` |
-| CUA 启动后实际主进程 | `NTEGame.exe`，窗口标题「异环启动器」，High 完整性，Qt。还有 `NTEBrowser`、`NTEWebBooster` 子进程。 |
-| 点开始后的游戏进程 | `HTGame.exe`，路径在 `D:\Neverness To Everness\Client\WindowsNoEditor\HT\Binaries\Win64\HTGame.exe`，主窗口标题「异环」。 |
-
-`cua.findApps('异环')` 查不到它；受限 `pwsh Start-Process` 起的子进程可能在命令结束时被清理。用 CUA 的精确可执行路径可以持久启动。
-
-## 步骤 0：告知 UAC 并准备队列
-
-向 High 窗口发送输入需要临时 High 进程。开始前先明确告诉用户：“Windows 会弹一次 UAC，请点『是』；如果点『否』就停止。”不要反复触发提示。曾出现取消后 `consent.exe` 残留，应由用户手动关闭，不要用绕过手段。
-
-在 `%TEMP%` 下选一个唯一、仅含字母数字连字符的目录。下面示例固定使用 `yihuan-elev-20261215-a7c3`；实际运行时请只选一次当天的唯一名字，并把它对应的**字面路径**用于本次所有调用。不同工具调用是独立进程，`$q`、`$ps`、`$assets` 不会保留，因此后续每段 Medium 侧命令都重新声明它们（如换了目录，只改各段的 `$q` 一行）。
-
-提权启动会等待 UAC，所以作为后台任务启动，拿到返回的 job id 后用 `job_output` 等它结束：
+**关键：后台 supervisor 必须一直活着。** 只运行 `elev_session.ps1 start` 的后台任务在启动命令退出后，DSH 可能清理其子进程，worker 虽然写过 ready 也会随即消失。把 `start` 和长时间 `Start-Sleep` 放在同一个后台 `pwsh` 调用里，任务保持 running；收尾后才 `job_kill`。
 
 ```powershell
-$q = Join-Path $env:TEMP 'yihuan-elev-20261215-a7c3'
+$q = Join-Path $env:TEMP 'yihuan-elev-YYYYMMDD-xxxx'   # 唯一字面路径
 $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$assets = 'D:\deepseek\dsh-yihuan-monthly-card\assets'   # 也可用加载技能时返回的资源目录
+$assets = 'D:\deepseek\dsh-yihuan-monthly-card\assets'   # 或加载技能时返回的 resourceBase
 & $ps -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$assets\elev_session.ps1" start -QueueDir $q -TimeoutSec 90
+Start-Sleep -Seconds 3600
 ```
 
-成功时最后一行是类似 `{"status":"ready","pid":8096,"elevated":"True",...}` 的 JSON。`elevated=True` 说明 worker 已提权；否则停止。用户拒绝时 `start` 报 “not approved or failed”，清理该空队列即可，不重试 UAC。之后可随时查状态（新调用里重新声明变量）：
+作为 `run_in_background: true` 启动，拿 job id；用 `job_output`（`wait: true`，短超时）读到类似 `{"status":"ready","pid":1234,"elevated":"True",...}` 后继续，此时 job 应仍为 running。若 `elevated` 不是 True 或 supervisor 已 exit，不要猜，先查 `status`/重启并保留 supervisor。后续每次工具调用重新声明 `$q/$ps/$assets`。
 
-```powershell
-$q = Join-Path $env:TEMP 'yihuan-elev-20261215-a7c3'
-$ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$assets = 'D:\deepseek\dsh-yihuan-monthly-card\assets'
-& $ps -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$assets\elev_session.ps1" status -QueueDir $q
-```
+### 2.2 发任务
 
-## 文件队列协议与发任务的方法
+`elev_session.ps1 send -QueueDir $q -JobText $job -TimeoutSec N` 会原子提交到文件队列，返回 `elev_out.txt`；失败抛 `Elevated job failed: ...`。worker 已自动点源 `w32.ps1`；片段不要 `exit`，返回对象用 `ConvertTo-Json -Compress -Depth 5`。每个任务是独立作用域，**每次重新取窗口并核验前台**。
 
-worker 就绪后写 `elev_ready.txt`。Medium 侧把 PowerShell 任务片段写到 `submit-*.tmp`，再原子改名成 `elev_job.ps1`。worker 认领为 `elev_running.ps1`，执行后写 `elev_out.txt` 和 `elev_done.txt`（`status=ok|error`）。`elev_stop.txt` 请求退出，`elev_exited.txt` 是退出凭证。`elev_session.ps1 send` 已封装清理旧结果、加 UTF-8 BOM、等待完成和返回输出；一次只发一个任务。
+- **优先用单引号 PowerShell 字符串。** 把含双引号的长脚本直接经 `-JobText` 传给 native `-File` 时，实测双引号可能被剥离，导致 C# 特性或参数损坏。复杂 C#/多行任务用 `write` 写到 `$q` 下 `.ps1`，再 `send -JobFile <字面路径>`；简单片段只用单引号。临时脚本随 `$q` 清理。
+- 一次只发一个任务，等输出再决定下一步输入。
+- 常见失败用语：`game could not be focused` 是前台恢复失败，尚未点击；先重新观察并重试聚焦，不要重复不确定输入。
 
-任务片段会自动点源 `w32.ps1`，**不要调用 `exit`**；返回字符串，推荐把对象 `ConvertTo-Json -Compress -Depth 5` 后输出。worker 捕获异常、把错误写入输出并把任务标为 `error`，自己仍继续服务。发任务示例：
+### 2.3 w32.ps1 速查（每个任务内重新取对象）
 
-```powershell
-$q = Join-Path $env:TEMP 'yihuan-elev-20261215-a7c3'
-$ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$assets = 'D:\deepseek\dsh-yihuan-monthly-card\assets'
-$job = 'Get-YhForeground | Select-Object Hwnd,Pid,ProcessName,Title | ConvertTo-Json -Compress'
-& $ps -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$assets\elev_session.ps1" send -QueueDir $q -JobText $job -TimeoutSec 20
-```
+- `Get-YhWindow -ProcessName 'NTEGame'` / `'HTGame'`：可见顶层窗口中面积最大者，返回 `Hwnd,Pid,ProcessName,Title,Left,Top,Width,Height,ClientWidth,ClientHeight,IsForeground,IsMinimized`。`Get-YhForeground` 查当前前台。
+- `Set-YhForeground -Hwnd $h -Attempts 6`：Alt 轻点解除前台锁后 `SetForegroundWindow` 并检查。DSH 工具调用期间可能抢回前台，**每个输入任务都重新聚焦并核验**，一次失败可重新观察后多试几次。
+- `Invoke-YhClick -Hwnd $h -X 物理屏幕X -Y 物理屏幕Y [-HoldMs 90] [-SettleMs 130]`：验证前台、移动并读回指针、左键按下抬起。坐标是整个屏幕物理像素，不是预览像素。
+- `Invoke-YhWheel -Hwnd $h -X 物理屏幕X -Y 物理屏幕Y -Delta 120|-120 [-SettleMs 160]`：把鼠标移到目标处滚轮；正值向上/列表回前，负值向下/列表往后，一个槽常为 120，可循环多槽。用于横向任务卡、角色/羁遇头像列表、商店长列表；发送后等约 1–1.5 秒再截图。
+- `Send-YhKey -Hwnd $h -Name Escape|Enter|Space|Tab|Alt|F4|Home|Left|Up|Right|Down`，其他虚拟键用 `-VirtualKey 0x43`（C 等）。单独 ESC 用 `-Name Escape`。
+- `Save-YhScreenshot -Hwnd $h -Path <字面绝对路径>` / `-FullScreen`：GDI 实际像素；返回 `Width/Height/Left/Top/ForegroundHwnd`。它是屏幕拷贝，**若 DSH 已抢到前台，会把 DSH 窗口也拍进去**。
 
-长片段或含单引号的片段，先写到临时 `.ps1` 文件（可放在该队列目录下，清理时一起删除），同样先声明 `$q/$ps/$assets`，再用 `send -QueueDir $q -JobFile <路径> -TimeoutSec 20`，避免命令行引号嵌套。命令输出是一段 UTF-8 文本；解析里面的 JSON 来判断画面状态，不要只看进程还在不在。**每个发往 worker 的任务也是独立脚本作用域，不继承上一个任务的 `$w/$h/$g`；每个任务都要自己重新枚举目标窗口、检查句柄/前台。**
+### 2.4 观察、焦点与临时文件三个坑
 
-### w32.ps1 速查
+1. **读画面优先用 CUA 窗口截图。** 已运行游戏时从 `cua.listApps()` 找 `displayName: 'HTGame'`，重新 `cua.getApp(entry.id)` → `getWindows()` → `getWindow(windowId).getScreenshot()`；窗口预览通常 1610×1006，实际 2560×1600。CUA 仅作只读观察，不用于向 High 窗口发输入。每次输入前仍由 worker 聚焦核验，截图后再判断，不按旧画面连点。
+2. **预览归一化。** `screenX = window.Left + round(px / previewWidth * actualPixelWidth)`，Y 同理。启动器实际2240×1260预览1708×961（不是1610）；游戏预览1610×1006、全屏2560×1600时约乘1.590。界面版本/分辨率可变，下文坐标都是实测提示，必须用当前截图和几何复算。
+3. **Medium 与 High 的环境 `%TEMP%` 可能不同。** 在 worker 内 `Join-Path $env:TEMP ...` 可能建出 High 完整性目录（如 `C:\Users\xia\AppData\Local\Temp\yihuan-elev-...`），Medium 随后 `Remove-Item`/`icacls /setintegritylevel` 都可能 Access denied。`stop -Cleanup` 只清 Medium 传入的 `$q`。因此：优先用 CUA 截图不留 PNG；确要 worker 截图/落证据，用 Medium 已解析的字面目录或工作区交付路径，不依赖 worker 的 `$env:TEMP`。若产生了独立的 High 临时目录，在 worker 仍 alive 时发一个**提权清理任务**递归删它并核验，再停 worker。交付证据先复制到工作区；不把历史临时目录留给用户。
 
-- `Get-YhWindow -ProcessName 'NTEGame'`：返回该进程可见窗口中面积最大的一个（对象含 `Hwnd, Pid, ProcessName, Title, Left, Top, Width, Height, ClientWidth, ClientHeight, IsForeground, IsMinimized`）。也可 `-Hwnd <long>` 或 `-TitleContains`。
-- `Get-YhWindows`：全部可见顶层窗口。`Get-YhForeground`：当前前台窗口对象。
-- `Set-YhForeground -Hwnd $h`：先点发 Alt 键，再 `SetForegroundWindow` 并检查 `GetForegroundWindow()`；失败返回 `$false`，不要盲点。
-- `Invoke-YhClick -Hwnd $h -X <屏幕物理像素> -Y <屏幕物理像素>`：先验证/恢复前台，再 `SetCursorPos`、读回指针验证、`mouse_event` 左键按下/抬起。坐标是**整个屏幕的物理像素**，不是预览图坐标。
-- `Send-YhKey -Hwnd $h -Name Escape`：发送虚拟键，支持 `Escape, Enter, Space, Tab, Alt, F4, Home, Left, Up, Right, Down`，也可传 `-VirtualKey`。单独按 ESC 用 `-Name Escape`。
-- `Save-YhScreenshot -Hwnd $h -Path <png>` 或 `-FullScreen -Path <png>`：用 GDI 截取实际物理像素，返回含 `Path, Width, Height, Left, Top, ForegroundHwnd` 的对象。
+## 3. 启动、进入与月卡领奖
 
-Medium 权限可以读窗口信息和用 CUA 只读截图，但向 High 窗口 `SetCursorPos` / 输入会失败，`PostMessage` 伪鼠标消息 Qt 也不响应。不要把 Medium 的“点击没反应”误判为按钮位置错了。
+### 3.1 启动器和加载
 
-## 步骤 1：用 CUA 打开启动器
+`cua.findApps('异环')` 查不到；用精确路径 `cua.getApp('D:\\Neverness To Everness\\NTELauncher.exe').launch()`。`dispatched:true` 不等于窗口就绪，等几秒后轮询 `cua.listApps()`，实际条目 `displayName:'NTEGame'`。启动器进程 `NTEGame.exe`（High, Qt），另有 `NTEBrowser`、`NTEWebBooster`；点击开始后游戏为 `HTGame.exe`（High, Unreal），主窗标题「异环」。
 
-先单独取得 CUA 应用对象（首次取得句柄可能需要几十秒，给足超时），再调用 `launch()`：
+- 启动器：蓝紫宣传画、右下白胶囊「开始游戏」、右上白 ×。2026-12-24 实测窗口 `Left=161,Top=128,Width=2240,Height=1260`、物理点 `(2123,1242)`；12-15 另一次窗口原点不同、物理点约 `(2125,1235)`。按实时几何换算。
+- 点「开始游戏」后可能先黑屏/仅 NVIDIA 提示，再出现城市天际线「资源校验中」百分比到100%，再到城市立绘标题页底部「进入游戏」。过程可能数十秒，分段观察，不要连点。
+- 标题页「进入游戏」实测预览约 `(805,828)` → 物理 `(1280,1317)`（2560×1600）。点击后是暖色夕阳公路过场加载，百分比到100%，再进入游戏；不要重复点。
 
-```js
-const app = await cua.getApp('D:\\Neverness To Everness\\NTELauncher.exe')
-const launched = await app.launch()
-```
+### 3.2 今日月卡奖励（仅当未领取且用户要求）
 
-`launched.dispatched === true` 只是分派成功，不等于窗口已就绪。随后轮询 `cua.listApps()`，实际可见的条目是 `displayName: 'NTEGame'`，其 `id` 是 `...\NTELauncher\NTEGame.exe`。用该条目重新 `cua.getApp(entry.id)` 再 `getWindows()`；旧的或按路径新建的句柄可能暂时返回空数组。本次成功看到窗口标题「异环启动器」。
+目标弹窗：标题「异晶开采凭证」，副标题「剩余天数：N天」，中间票券卡面，底部「点击领取今日奖励」。天数每日递减，2026-12-15 画面26天、2026-12-24 画面17天；以当前为准。
 
-启动器截图可用 CUA 的 `window.getScreenshot()`（只读）。它为了预览会缩小，例如实际 2240×1260 的窗口只返回 1708×961 的图；**不要拿预览像素直接当屏幕坐标**。
+确认 `HTGame` 在前台后，只点一次卡面中部。2560×1600实测物理 `(1280,800)` 或历史 `(1288,800)`，用当前截图复算。等约2–3秒后核验**唯一成功凭证「获得物品」**：蓝色球状道具 ×90、黑金卡片状道具 ×30,000，底部「点击空白区域关闭」。12-15 与12-24 两次均看到相同两项数量。仅看到这个弹窗才报告本次领取成功；不把进程存活、点击已发送当成功。没出现则等待观察，不连续点卡面，不凭猜测解释已领/未领。
 
-## 步骤 2：识别启动器并点击「开始游戏」
+记录凭证后，如果要继续日活，可以点弹窗外的空白区域（例如物理 `(1280,1150)`，须在弹窗矩形之外）关闭；若用户只要求领月卡且保留画面，就停在凭证页。
 
-用提权 worker 读取动态窗口几何并截精确图。把下面的路径换成实际 `$q` 下的截图文件，作为 `send` 的任务：
+## 4. 日活 /「环石任务」：让探索指南活跃度到 100
 
-```powershell
-$w = Get-YhWindow -ProcessName 'NTEGame'
-if (-not $w) { throw 'NTEGame launcher window not found' }
-$h = $w.Hwnd
-if (-not (Set-YhForeground -Hwnd $h)) { throw 'launcher could not be focused' }
-Start-Sleep -Milliseconds 450
-$fg = Get-YhForeground
-$shotPath = Join-Path $env:TEMP 'yihuan-elev-20261215-a7c3\launcher.png'
-$s = Save-YhScreenshot -Hwnd $h -Path $shotPath
-[pscustomobject]@{ window = $w; foreground = ($fg | Select-Object Hwnd, ProcessName, Title); shot = $s } | ConvertTo-Json -Compress -Depth 5
-```
+以下基于 2026-12-24 的实机界面（版本1.6.0.95790）；游戏更新后文字和位置可能改，以实时截图为准。目标不是清空全部任务，而是达到用户要求的目标（通常 100/100）并领取已达成的奖励。本次用户要求不用战斗，最终用登录20 + 一咖舍30 + 任意消费20 + 赠送礼物20 + 强化弧盘20 的路线到顶（20+30+20+20+20=110，超过100按上限显示）。
 
-用 `read_image` 看这张 PNG。界面是蓝紫色人物宣传画，右下角白色胶囊按钮写着「开始游戏」，右上是关闭用的白 ×。`shot` 的 `Width/Height` 是 PNG 的真实像素。`read_image` 显示的预览可能仍被缩小；从预览量到目标中心 `(px, py)` 后，换算：
+### 4.1 进入探索指南
 
-```text
-screenX = window.Left + round(px / previewWidth  * shot.Width)
-screenY = window.Top  + round(py / previewHeight * shot.Height)
-```
+- 世界 HUD 中按一次 `ESC` 打开手机菜单（不是退出确认）。右侧可见：上排「商城、活动、都市大亨、环期赏令」；中排「角色、公告、呗果、时间系统」；下排「集市、羁遇、编队、好友」；底部相机、设置、邮件和电源。不同状态 ESC 可能先关上层界面，**必须看截图再点**，不要盲发坐标串。
+- 路径A：手机「环期赏令」→打开「历练赏奖」→左侧竖排文档图标「环期任务」→左列「每日任务」→「每日活跃到达100点」右侧「前往」→直接打开「探索指南」。
+- 路径B：已在探索指南时，各任务卡右下「前往」就是直达对应界面；完成后点 X 关闭上层面板通常回到指南（若回到手机/HUD再进，不要乱点地图）。
+- 我们在任务页按 ESC 直接回到手机；在指南点右上 X 后曾回到世界/手机，随后在非预期画面误点出地图图钉，立即点「取消」未保存。**教训：每关一层先截图确认，不能把“关指南→点手机→点任务”三连作为盲点脚本。**
 
-同一窗口的 `Save-YhScreenshot` PNG 预览尺寸与实际尺寸之比也适用于它的 CUA 截图。历史成功点击：窗口位置 (150,102) 时物理屏幕 (2125,1235)；它约占窗口相对位置宽 0.882、高 0.899。交接记录的实际窗口坐标每次可能变化，**每次都动态取几何、截图、验证前台**，不要硬编码上一次的屏幕坐标。
+### 4.2 指南界面与进度判定
 
-确认截图里的 `foreground.ProcessName` 是 `NTEGame` 且 `Hwnd` 匹配，再把算出的两个整数填入下面的**独立提权任务片段**（它不沿用截图任务的 `$w/$h`，会重新枚举并核验）：
+- 顶部大号数字「活跃度」：本次起始20（已领登录）→70→最终100。顶行20/40/60/80/100是里程碑礼盒；任务卡在下方可横向滚动的槽内，每张显示活跃度分值、任务名、进度、底按钮「前往」或粉色「领取」。
+- 对卡片区域用 `Invoke-YhWheel`：向前滚把更左/更早的卡移回视野，向后滚看右侧更多任务。每次滚动后截图读文字，不照搬固定卡片序号。
+- 「登录游戏」类已达标显示1/1与粉色「领取」；必须实际点「领取」，数字才会增加。任务完成未领时也常显示1/1粉色「领取」，已领取后从待领位置消失/变为绿色完成等。
+- 从目的地返回时列表可能仍显示旧的活跃度和旧顺序。本次送礼回指南先仍显示20，下一次关闭其他层/重进时已完成礼物卡 [1/1]、咖啡进度已被计入，领礼物后才从20跳到70。**以重新打开或领取后的实时数字为准；若卡消失但数字没变，先刷新页面并核对待领项，不重复消费/送礼。**
+- 达到100后本次所有任务卡被压暗，底部统一显示「今日活跃度已达上限」，顶部五个礼盒都变粉圈勾。若未到顶但已完成的任务在左端，逐个点粉色「领取」，不要点未完成任务的「前往」。
 
-```powershell
-$w = Get-YhWindow -ProcessName 'NTEGame'
-if (-not $w) { throw 'NTEGame launcher window not found' }
-$h = $w.Hwnd
-if (-not (Set-YhForeground -Hwnd $h)) { throw 'launcher could not be focused' }
-$fg = Get-YhForeground
-if ($null -eq $fg -or $fg.Hwnd -ne $h -or $fg.ProcessName -ne 'NTEGame') { throw 'foreground verification failed' }
-Invoke-YhClick -Hwnd $h -X <算出的 screenX 整数> -Y <算出的 screenY 整数>
-```
+### 4.3 无战斗路线：四个操作把活跃度推满
 
-点击后等待并观察：应出现 `HTGame.exe`（用 `cua.listApps()`、`Get-Process` 或提权 `Get-YhWindow -ProcessName 'HTGame'`）。游戏窗口全屏通常是 2560×1600，主窗口标题「异环」。加载可能要几十秒，分段截图，不要连点。
+#### A. 一咖舍收取 1 次方斯（+30）
 
-## 步骤 3：从标题页进入游戏
+在指南找卡「『一咖舍』收取1次方斯」→「前往」。实测直接打开「商铺管理」的「一咖舍」页面：左边等级40/满级、累计营收、下方大按钮「提取收益」。点击后弹「营收报告」：本次商品收入/店内总营收均显示61,304，点底部「确定」→「获得物品」黑金卡片×61,304（实际金额随挂机时间变，以画面为准）。点弹窗外空白关闭，右上X回指南。本次+30随其他领取合并计入，最终看总活跃度；不要因回到指南暂时仍显示旧数字而重复提取。
 
-先看到城市天际线加载画面（资源校验、进度直到 100%），随后是城市夜景/立绘背景的标题页，底部中间有「进入游戏」。确认已经是标题页而不是还在加载，再确保 `HTGame` 是前台，按同样“预览归一化 → 实际物理像素”换算后点击「进入游戏」。
+#### B. 任意消费 1 次方斯，买 300 方斯的甲币（+20）
 
-历史成功坐标：CUA 游戏预览 1610×1006 时按钮约在 (805,828)，换算物理约 (1280,1317)（2560×1600 全屏、原点 0,0 时）。这只是一次实测的定位提示；不同分辨率、窗口位置或界面版本必须重取。
+手机→「商城」→左栏「猎人交易所」（用户口语称猎人商店；不是直接点“购买等级”）。旧页面顶部可能显示Tycoon Level45，当前黑金卡余额6,123,243。商品网格可滚轮下翻：上排有5000钥匙、许多2000木材；下翻到下方可见一排道具，其中金色甲虫纹硬币是界面「甲硬币×1000」（用户称甲壳虫币），描述为养成基础货币、形似小小甲壳生物拟态硬币，价格 **300**。旁边还有3000、6000、750、150等，不要买错。
 
-点击后是暖色夕阳公路的过场加载，进度 0%→100%，可能持续几十秒，之后会自动弹出月卡今日奖励。不要在这段加载里重复点击。
+点该商品价格按钮→出现购买面板，确认购买数量 **1**、总价 **300**（不要点+），点右下「购买」。成功弹「获得物品」金色硬币×1000，余额从6,123,243降到6,122,943（正好-300）。记住这个金币道具在之后弧盘强化处也显示为同类余额，不要混淆余额显示。点空白关闭→右上X回手机，再按4.1回指南。
 
-## 步骤 4：核验并领取今日奖励
+#### C. 赠送 1 次礼物：优先妮夏，选 +400 好感（+20）
 
-目标弹窗的特征（来自 2026-12-15 已确认领取成功的记录）：
+指南礼物卡「前往」直接打开「羁遇」角色羁绊页。左上有详细/互动，右侧竖排头像可滚轮下滑。实测上方可见薄荷（好感10）、娜娜莉（10）、伊洛伊（10）等已满，不送；继续向下找到蓝发双髻的 **妮夏**，右侧资料显示好感度4、累计1800/3500，符合未满10。点右上「赠礼」页签。
 
-- 标题「异晶开采凭证」，副标题「剩余天数：26天」（天数随日期变化，以画面为准）。
-- 中间是票券形卡面，底部写「点击领取今日奖励」。
+库存区每项标心形好感值，本次有多项+400（如绿色票券×8、粉色团子×2、紫色海螺×3），也有+2000/×1、+100等。**给妮夏选一项标+400的礼物即可**。本次选了第二项绿色礼盒票券（数量8、+400；屏幕底部粉条提示该礼物为特殊礼物，不进入每日赠礼次数限制）。点右下「赠送3/3」后：好感1800→2200、仍是等级4；该礼物8→7；剩余每日次数仍3/3。特殊礼物不减每日次数但仍计入日活任务。不要误点高价值唯一礼物或送多次；用户只说“送几个/一次任务”时一份达标即可，除非用户明确要求继续送。关闭羁遇回指南，刷新后礼物卡应[1/1]，点领取。本次活动值由20→70，包含咖啡30和礼物20。
 
-先提权截图确认，再检查 `Get-YhForeground` 确为 `HTGame`。历史成功点击：CUA 预览 (808,500) 约为全屏 2560×1600 的物理 (1288,800)，即卡面中部。用当前实际窗口/画面重新换算。确认无误后只点击一次卡面：
+#### D. 提升 1 次弧盘等级：一个最低级材料，不点快捷添加（+20）
 
-```powershell
-$g = Get-YhWindow -ProcessName 'HTGame'
-if (-not $g) { throw 'HTGame window not found' }
-$fg = Get-YhForeground
-if ($null -eq $fg -or $fg.Hwnd -ne $g.Hwnd) {
-    if (-not (Set-YhForeground -Hwnd $g.Hwnd)) { throw 'game could not be focused' }
-    $fg = Get-YhForeground
-}
-if ($null -eq $fg -or $fg.Hwnd -ne $g.Hwnd -or $fg.ProcessName -ne 'HTGame') { throw 'game is not foreground' }
-Invoke-YhClick -Hwnd $g.Hwnd -X <screenX 整数> -Y <screenY 整数>
-```
+这条路的坑是选错满级角色、点了“快捷添加”或多升几级。本次成功步骤：
 
-等待动画并再次截图核验。**唯一采用的成功凭证是「获得物品」弹窗**：蓝色球状道具 ×90，黑金卡片状道具 ×30,000，底部提示「点击空白区域关闭」。看到它就如实汇报领取成功和奖励；不要为了确认而先点空白处或继续连点，以免把凭证点没。
+1. 确定在世界或手机状态，手机点「角色」（或 C）进入角色界面。右侧竖排头像可用滚轮向下；中上段很多角色弧盘已是 Lv80/80满级。向下翻到偏最底，找到**蓝色短发、少年外观的最下方角色头像**并点击，确认主画面切换为该蓝发角色。不要根据本手册猜名字；选中人物外观能对上即可。
+2. 左侧页签点「弧盘」。该角色佩戴「开始净空」，实测 **Lv.17/20，经验1570/4390**，可强化。对照：真红弧盘「穿过腮红蜃景」Lv80/80；金发角色弧盘「漆黑青春妄想」Lv80/80点养成显示已达当前突破上限；粉发角色「焰魂狂飙」Lv70/70点养成是突破界面要两种紫色材料各0/12，未走。不要在这些角色上消耗。
+3. 蓝发角色弧盘页右下点「养成」→进入弧盘培养，默认页签「强化」。当前经验条1570/4390，底部材料槽为空，筛选「紫色及以下品质」，右侧有「快捷添加」——**不要点快捷添加**，它会自动填一批材料把经验堆很高。点第一个空槽「+」打开左侧库存。
+4. 库存第一行第一个是白色软管图标 **无彩染剂**，数量181，详情「养成材料，包含2500点弧盘经验」。这是本次用的最低级基础材料；不要选第二项彩色管（更高经验）或把低等级弧盘直接当狗粮。点它一次：计数变1/181、右格出现该图标，顶部预览经验 `1570+2500/4390`，底部需要金币×750，仍不足4390。
+5. 只点一次右下粉色边「强化」。核验：无彩染剂181→180（只耗1个）、经验1570→4070/4390、等级仍是 **Lv.17/20**（没有升到下一级，符合用户“不需要升到下一级”）、金币余额2,508,702→2,507,952（-750）。不要因等级数字没变而以为失败：任务已计一次养成，实测指南卡片显示[1/1]。若界面没计，先核对是否只点了预览没点强化，不要重复加料。
 
-如果没出现该弹窗：可能是仍在动画/网络延迟、需要再次确认前台，或今天已经领取过/界面版本变化。先观察并如实描述，不要用进程存活或点击已发送来声称领奖成功，也不要连续点卡面。本技能不声称覆盖所有异常或活动规则；以实际画面为准。
+### 4.4 哪些任务默认不做
 
-## 步骤 5：按用户要求退出游戏并关闭启动器
+用户说只做环石/日活到100且不用战斗时，下列只作识别，别为了“全清”去做：累计消耗180点本性像素（+60，会消耗资源）、累计击败5个敌人（+20）、释放3次极轨攻击（+20），以及可能的其他战斗/高消费卡。环期任务里还有「任意消耗本性像素」[0/1]（奖励300）与「每日活跃到达100点」[100/100]并列，前者不是100活跃的前提，本次明确未做。不要点需要花付费货币的按钮（如购买等级、解锁精锐猎人补给）。
 
-只有当用户要求完整走完“领取后退出并关闭启动器”时才执行；如果用户只要求领取并保留画面，看到成功凭证后停下并询问。成功凭证先记录，再退出。
+### 4.5 领完探索指南奖励与环期任务
 
-1. 确认 `HTGame` 仍在运行且为前台。向游戏发一次 ESC。使用下面的独立任务重新取 `$g` 并核验前台，不要沿用领奖任务的 `$g`：
+1. 在探索指南确认总数字达到目标（本次100）。已完成待领的任务会排到左边，逐个点粉色「领取」；若一次点击后直接跳到100且所有卡变暗、底部「今日活跃度已达上限」，就不要再点任务。
+2. 顶行五个礼盒发亮时可点。本次在20档点一次，直接弹「获得物品」，内含多项道具（可见数量包括蓝色球状道具×60、卡片×2、金色硬币×20000、彩色材料×2、绿色盒子×1、橙色徽章×2、月牙球×4、黑金卡片×20000等；以实际弹窗为准），背景20/40/60/80/100全部变粉圈勾，表示一次领完可领档位。不要重复点已粉勾的。先保留凭证或复制截图到工作区，再点弹窗空白关闭。
+3. 回手机→环期赏令→左侧文档图标「环期任务」→每日任务。本次进度前：等级32、100/1000、本周期限8800/12000；看到「每日活跃到达100点 [100/100]」右侧粉色「领取」，底部也可「全部领取」。点后核验它变绿色完成勾、历练经验100→400、周历练上限记录8800→9100、等级仍32。此时「每日登录1次」「本日获得10000方斯」「每日活跃到达100点」均已完成并领取，「任意消耗本性像素」保留未做。
+4. 奖励轨道页面可能另有红点和免费档“全部领取”，不属于本次“只做环石到100”的必须收尾；不要误点付费解锁。若用户另行要求领取所有可领免费奖励再处理，付费按钮一律不碰。
+5. 最后向用户汇报：最终活跃度/是否到上限、完成了哪些任务/扣了什么、领了哪些奖励（以画面数字为准）、哪些按用户要求没做，以及游戏/启动器是否仍开着。
 
-   ```powershell
-   $g = Get-YhWindow -ProcessName 'HTGame'
-   if (-not $g) { throw 'HTGame window not found' }
-   $fg = Get-YhForeground
-   if ($null -eq $fg -or $fg.Hwnd -ne $g.Hwnd) {
-       if (-not (Set-YhForeground -Hwnd $g.Hwnd)) { throw 'game could not be focused' }
-       $fg = Get-YhForeground
-   }
-   if ($null -eq $fg -or $fg.Hwnd -ne $g.Hwnd -or $fg.ProcessName -ne 'HTGame') { throw 'game is not foreground' }
-   Send-YhKey -Hwnd $g.Hwnd -Name Escape
-   ```
+## 5. 按请求关闭游戏及启动器
 
-   等待后截图核验。
-2. **交接的成功记录只到「获得物品」确认画面，没有记录之后每一帧的界面。** ESC 后可能直接退出，也可能打开暂停/退出菜单或先关弹窗。必须看实时画面决定下一步：若出现退出确认，只点明确标为“退出游戏/确认退出”的控件；若只是菜单或弹窗，按实际提示操作，不要断言“一次 ESC 必定直接结束进程”。等待 `HTGame` 进程消失。
-3. 游戏退出后启动器通常仍在。对仍存在的 `NTEGame` 窗口重新取 `Get-YhWindow -ProcessName 'NTEGame'`、前台核对、`Save-YhScreenshot`。点右上角的关闭 ×；也可以使用界面提供的关闭控件。2026-12-15 的脚本实测中，对窗口 (Left=161, Top=128, Width=2240, Height=1260) 的 × 中心发送物理屏幕坐标 (2344,183) 后，`NTEGame`、`NTEBrowser`、`NTEWebBooster` 全部退出；它对应窗口相对位置约 (0.975, 0.044)，仅作定位提示，仍须截图重取。普通 Medium `Stop-Process` 对 High 进程可能静默失败，不要靠它假装关闭成功。
-4. 验证：提权 `Get-YhWindow -ProcessName 'NTEGame'`、`HTGame` 都不存在，普通 `Get-Process` 中 `NTE*` 与 `HTGame` 为 0，并且 CUA `listApps()` 不再显示它们。
+只有用户明确要求退出/关闭时才做。若只是暂停/停止操作，保留游戏当前页。
 
-## 步骤 6：无论成功或失败都清理
+1. 若在游戏内浮层（例如环期任务），核验前台后发一次 ESC；本次直接从任务页回到手机菜单。若还在世界，一次 ESC 打开手机。用当前截图确认停在手机菜单，不要盲点。
+2. 手机底部最右是圆形电源键（预览约 `(1510,839)`，2560×1600物理约 `(2401,1333)`）。点击后弹深色条「提示：是否确认退出游戏？」，底部左按钮「退出游戏」、右「返回登录」。只点左侧明确退出，预览约 `(637,644)`→物理 `(1013,1024)`；不要点成返回登录或关闭提示。
+3. 点击后游戏可能继续显示数秒到十余秒。本次10秒时的首次进程检查仍显示 `HTGame`，随后才真正消失；不要过早宣告失败/反复点。轮询 `cua.listApps()` 与提权 `Get-Process -Name HTGame`，以 `HTGame` 消失为准。退出后启动器进程可能短暂隐藏/重建，等约4秒再查 `Get-YhWindow -ProcessName 'NTEGame'`，本次随后出现可见「异环启动器」。
+4. 启动器仍开着时重新截图，确认右上白 ×；本次窗口 `Left=161,Top=128,Width=2240,Height=1260`，×中心物理 `(2344,183)`，相对约 `(0.975,0.044)`。用当前几何复算，经 worker 聚焦并 `Invoke-YhClick`。等待数秒后验证：
+   - 提权 `Get-Process` 枚举：`HTGame`、`NTEGame`、`NTEBrowser`、`NTEWebBooster` 匹配数 **0**；
+   - `Get-YhWindow -ProcessName 'NTEGame'`/`'HTGame'` 均空；
+   - CUA `listApps()` 不再含 `HTGame` 或 `NTEGame`（本次最终只剩ControlCenterDaemon、DeepSeek Harness、ApplicationFrameHost）。
+   High 进程不要靠 Medium `Stop-Process` 假装关闭；普通点击关闭后以进程和窗口双重消失为证。
 
-在 `finally` 语义下调用 `stop -Cleanup`。它会写 `elev_stop.txt`，等 worker 写 `elev_exited.txt`，确认后递归删除该随机临时队列（其中的脚本、输出和 PNG 一并消失）。清理命令也要在独立调用中重新声明变量：
+## 6. 无论成功、失败还是被打断都要清理
 
-```powershell
-$q = Join-Path $env:TEMP 'yihuan-elev-20261215-a7c3'
-$ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$assets = 'D:\deepseek\dsh-yihuan-monthly-card\assets'
-& $ps -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$assets\elev_session.ps1" stop -QueueDir $q -TimeoutSec 15 -Cleanup
-```
+用 `finally` 语义收尾：
 
-成功输出类似 `{"status":"stopped-and-cleaned",...}`。再确认 `Test-Path -LiteralPath $q` 为 `False`、返回的 worker `pid` 不在进程列表、`consent.exe` 没有残留。若 UAC 被取消而从未就绪，仍可用 `cleanup -QueueDir $q` 删除这个空临时目录。不要删除游戏目录、用户配置或与本任务无关的截图。
-
-## 最终汇报口径
-
-- 只有亲眼看到「获得物品」蓝色球状道具 ×90 与黑金卡片 ×30,000，才把本次报告为领取成功；区分“本次新观察到的”与“交接文件记载的历史成功”。
-- 明确写出游戏是否已退出、启动器是否已关闭、临时 worker 与目录是否清理，不把未验证的步骤说成已验证。
-- 若用户说今天已经领取过，正确行为是不重复领奖，可完成插件开发/验证或解释流程；不要擅自再启动一轮并声称第二次领取成功。
+1. 若曾在 worker 的独立 High `%TEMP%` 建了截图目录，worker 还活着时先用 `send` 提权递归删除并核验；交付截图留在工作区，不作为临时文件删除。
+2. Medium 执行 `... elev_session.ps1 stop -QueueDir $q -TimeoutSec 15 -Cleanup`，期望 `{"status":"stopped-and-cleaned",...}`。它写停止标记、等 `elev_exited.txt`、递归删 Medium 的 `$q`。若从未 ready，用 `cleanup -QueueDir $q` 删空目录；若拒绝清理提示 worker 未退出，先查 `status` 的 pid/alive，不能盲删活 worker。
+3. `job_kill` 结束仍 sleeping 的后台 supervisor job；稍等确认。核验 `Test-Path -LiteralPath $q` 为 False、worker pid 不在进程、High 临时目录不存在、`consent.exe` 无残留。若 UAC 取消后有 consent 残留，应由用户手动关闭，不用绕过方式。
+4. 最终只报告亲眼核验的：月卡是否本次看到「获得物品」蓝色球状×90+黑金×30,000；活跃度实际数字及上限文字；各项购买/扣除/奖励数字；游戏/启动器是否已退出；worker与临时目录是否已清。中断时明确做到哪一步，不把未完成写成完成。

@@ -50,6 +50,7 @@ public static class YihuanW32
     private const uint MOUSEEVENTF_MOVE = 0x0001;
     private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     private const uint MOUSEEVENTF_LEFTUP = 0x0004;
+    private const uint MOUSEEVENTF_WHEEL = 0x0800;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
@@ -207,6 +208,21 @@ public static class YihuanW32
         return true;
     }
 
+    public static bool Wheel(int x, int y, int delta, int settleMs)
+    {
+        if (!SetCursorPos(x, y)) return false;
+        Thread.Sleep(90);
+        POINT actual;
+        if (!GetCursorPos(out actual) || actual.X != x || actual.Y != y) return false;
+        // Wake apps that only update their hover target after a mouse move.
+        mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(45);
+        // Positive delta scrolls up / toward earlier items; negative goes down.
+        mouse_event(MOUSEEVENTF_WHEEL, 0, 0, unchecked((uint)delta), UIntPtr.Zero);
+        Thread.Sleep(Math.Max(0, settleMs));
+        return true;
+    }
+
     public static bool PressVirtualKey(byte virtualKey, int holdMs)
     {
         if (virtualKey == 0) return false;
@@ -281,6 +297,23 @@ function Invoke-YhClick {
         throw "Could not make window $Hwnd foreground before click."
     }
     if (-not [YihuanW32]::Click($X, $Y, $HoldMs, $SettleMs)) {
+        throw "SetCursorPos/GetCursorPos verification failed at physical pixel ($X,$Y). Is this process elevated and the desktop unlocked?"
+    }
+}
+
+function Invoke-YhWheel {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][int]$X,
+        [Parameter(Mandatory = $true)][int]$Y,
+        [Parameter(Mandatory = $true)][int]$Delta,
+        [long]$Hwnd = 0,
+        [int]$SettleMs = 160
+    )
+    if ($Hwnd -ne 0 -and -not (Set-YhForeground -Hwnd $Hwnd)) {
+        throw "Could not make window $Hwnd foreground before wheel input."
+    }
+    if (-not [YihuanW32]::Wheel($X, $Y, $Delta, $SettleMs)) {
         throw "SetCursorPos/GetCursorPos verification failed at physical pixel ($X,$Y). Is this process elevated and the desktop unlocked?"
     }
 }
